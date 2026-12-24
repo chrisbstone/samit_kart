@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111b27" />
+    <title>Samit Kart · Drive it</title>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/">SAMIT<span>KART ✦</span></a>
+      <div class="badge"><i></i> DRIVING PROTOTYPE</div>
+      <button id="restart" title="Restart race (R)">
+        Restart <kbd>R</kbd>
+      </button>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <span class="eyebrow">EXCUSE EXPRESSWAY / SOLO TIME TRIAL</span>
+          <h1>Big confidence. Meet the corners.</h1>
+        </div>
+        <p>Three laps. One Samit. Zero valid excuses.</p>
+      </div>
+      <section id="game" aria-label="Samit Kart racing game" tabindex="0">
+        <div id="canvas-host"></div>
+        <div class="hud" id="hud">
+          <div class="left-hud">
+            <div class="mode-label">SOLO RUN</div>
+            <div class="lap">
+              <span id="lap">1</span><small>/ 3 LAPS</small>
+            </div>
+            <div id="surface">READY TO ROLL</div>
+          </div>
+          <div class="right-hud">
+            <div class="mode-label">RACE TIME</div>
+            <div id="timer">00:00.00</div>
+            <div class="best-label">BEST LAP <b id="best">—</b></div>
+          </div>
+          <div id="quip">Confidence: 100%. Evidence: pending.</div>
+          <canvas
+            id="minimap"
+            width="200"
+            height="160"
+            aria-label="Track minimap"
+          ></canvas>
+          <div class="speed">
+            <strong id="speed">0</strong><span>KM/H · ALLEGEDLY</span>
+            <div class="speed-track"><i id="speed-fill"></i></div>
+          </div>
+          <button
+            id="pause"
+            aria-label="Pause race"
+            title="Pause (P or Escape)"
+          ></button>
+        </div>
+        <div id="overlay">
+          <div class="panel">
+            <span class="eyebrow" id="panel-label"
+              >YOUR FIRST LAP STARTS HERE</span
+            >
+            <h2 id="panel-title">All kart.<br />No accountability.</h2>
+            <p id="panel-description">
+              A proper 3D chase camera, a winding circuit, and very questionable
+              cornering. Let's find the racing line.
+            </p>
+            <div class="mini-controls">
+              <span><kbd>W</kbd> Go</span
+              ><span><kbd>A</kbd><kbd>D</kbd> Steer</span
+              ><span><kbd>S</kbd> Brake / reverse</span>
+            </div>
+            <button id="start" class="primary">
+              Let's drive <span>→</span>
+            </button>
+            <p class="hint">Arrow keys also work · F to get back on track</p>
+          </div>
+        </div>
+        <div id="countdown" aria-live="polite"></div>
+        <div id="notice" role="status" aria-live="polite"></div>
+      </section>
+      <footer>
+        <div class="track-label">
+          <span>01</span>
+          <div>
+            <strong>Excuse Expressway</strong>
+            <p>
+              Find your line. Brake before the bend. Blame the controller later.
+            </p>
+          </div>
+        </div>
+        <div class="controls">
+          <span><kbd>WASD</kbd> / <kbd>↑←↓→</kbd> Drive</span
+          ><span><kbd>F</kbd> Recover</span><span><kbd>P</kbd> Pause</span>
+        </div>
+      </footer>
+      <p class="fine-print">
+        First playable · Original placeholder art · Keyboard controls · Silent
+        by design
+      </p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

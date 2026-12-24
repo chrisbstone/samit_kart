@@ -1,0 +1,12 @@
+export const QUIPS = {
+  ready: "Confidence: 100%. Evidence: pending.",
+  road: [
+    "“I meant to take that corner wide.”",
+    "“Saving my best lap for lap four.”",
+    "“The racing line is a suggestion.”",
+  ],
+  grass: "“That was a strategic scenic route.”",
+  wall: "“The barrier moved. Everyone saw it.”",
+  recover: "Back on track. The excuses remain intact.",
+  finish: "Three laps. A suspicious number of excuses.",
+};

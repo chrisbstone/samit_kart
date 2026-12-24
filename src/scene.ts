@@ -1,0 +1,482 @@
+import * as THREE from "three";
+import { track, pointAt, start, curve } from "./track";
+import { TUNING as C } from "./config";
+import type { KartPhysics } from "./physics";
+const mat = (
+  color: number,
+  extras: THREE.MeshStandardMaterialParameters = {},
+) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...extras });
+const orange = mat(0xff8b3e),
+  dark = mat(0x243448),
+  cream = mat(0xffe7bc),
+  rubber = mat(0x202b38),
+  silver = mat(0xbac8c6),
+  teal = mat(0x398d93);
+function box(w: number, h: number, d: number, material: THREE.Material) {
+  return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+}
+function textTexture(
+  lines: string[],
+  background: string,
+  color: string,
+  width = 1024,
+  height = 256,
+) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, width, height);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = color;
+  lines.forEach((line, i) => {
+    ctx.font = `900 ${lines.length === 1 ? height * 0.48 : height * 0.28}px Arial`;
+    ctx.fillText(
+      line,
+      width / 2,
+      (height * (i + 0.5)) / lines.length,
+      width * 0.92,
+    );
+  });
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+export class World {
+  renderer: THREE.WebGLRenderer;
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(62, 1, 0.1, 950);
+  kart = new THREE.Group();
+  body = new THREE.Group();
+  frontWheels: THREE.Group[] = [];
+  wheelMeshes: THREE.Mesh[] = [];
+  cameraPosition = new THREE.Vector3();
+  cameraTarget = new THREE.Vector3();
+  sun: THREE.DirectionalLight;
+  constructor(host: HTMLElement) {
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: "high-performance",
+    });
+    const gl = this.renderer.getContext(),
+      debug = gl.getExtension("WEBGL_debug_renderer_info");
+    const software = debug
+      ? /swiftshader|llvmpipe|software/i.test(
+          String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)),
+        )
+      : false;
+    this.renderer.setPixelRatio(
+      Math.min(devicePixelRatio, software ? 0.7 : 1.5),
+    );
+    this.renderer.setClearColor(0x9dd8f3);
+    this.renderer.shadowMap.enabled = !software;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.3;
+    host.appendChild(this.renderer.domElement);
+    this.scene.background = new THREE.Color(0x9dd8f3);
+    this.scene.fog = new THREE.Fog(0xaddde9, 200, 650);
+    this.scene.add(new THREE.HemisphereLight(0xebfaff, 0x83945a, 2.5));
+    this.sun = new THREE.DirectionalLight(0xfff0d1, 3);
+    this.sun.position.set(-80, 160, -90);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.camera.left = -180;
+    this.sun.shadow.camera.right = 180;
+    this.sun.shadow.camera.top = 180;
+    this.sun.shadow.camera.bottom = -180;
+    this.sun.shadow.camera.far = 450;
+    this.sun.shadow.normalBias = 0.04;
+    this.scene.add(this.sun);
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(2000, 2000),
+      mat(0x7fb36a),
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.08;
+    ground.receiveShadow = true;
+    this.scene.add(ground);
+    this.makeTrack();
+    this.makeScenery();
+    this.makeKart();
+    this.scene.add(this.kart);
+    const p = new THREE.Vector3(start.x, 0, start.z),
+      f = new THREE.Vector3(Math.sin(start.yaw), 0, Math.cos(start.yaw));
+    this.cameraPosition.copy(p).addScaledVector(f, -9);
+    this.cameraPosition.y = 5;
+    this.cameraTarget.copy(p).addScaledVector(f, 10);
+    this.cameraTarget.y = 1.2;
+    new ResizeObserver(() => {
+      const w = host.clientWidth,
+        h = host.clientHeight;
+      this.renderer.setSize(w, h, false);
+      this.camera.aspect = w / h;
+      this.camera.updateProjectionMatrix();
+    }).observe(host);
+  }
+  makeTrack() {
+    const strip = (inner: number, outer: number, color: number, y: number) => {
+      const vertices: number[] = [],
+        indices: number[] = [];
+      for (let i = 0; i < track.length; i++) {
+        const p = track[i],
+          v = curve.getTangent(i / (track.length - 1));
+        for (const offset of [inner, outer])
+          vertices.push(p.x + v.z * offset, y, p.z - v.x * offset);
+        if (i < track.length - 1) {
+          const a = i * 2;
+          indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(vertices, 3),
+      );
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, mat(color, { side: THREE.DoubleSide }));
+      mesh.receiveShadow = true;
+      this.scene.add(mesh);
+    };
+    strip(-12.4, 12.4, 0xf7e9c4, 0.012);
+    strip(-11, 11, 0x58697a, 0.025);
+    strip(-16, -12.4, 0x9dbd6f, 0.005);
+    strip(12.4, 16, 0x9dbd6f, 0.005);
+    const n = 400,
+      matrix = new THREE.Matrix4(),
+      pos = new THREE.Vector3(),
+      quat = new THREE.Quaternion(),
+      scale = new THREE.Vector3(1, 1, 1);
+    const red = mat(0xee7960),
+      white = mat(0xfff1d0);
+    const curbs = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1.4, 0.1, 1),
+      red,
+      n,
+    );
+    let index = 0;
+    for (let i = 0; i < n; i += 2)
+      for (const side of [-1, 1]) {
+        const a = pointAt(i / n, side * 11.7),
+          b = pointAt((i + 1) / n, side * 11.7);
+        pos.set((a.x + b.x) / 2, 0.045, (a.z + b.z) / 2);
+        quat.setFromAxisAngle(
+          new THREE.Vector3(0, 1, 0),
+          Math.atan2(b.x - a.x, b.z - a.z),
+        );
+        scale.set(1, 1, Math.hypot(b.x - a.x, b.z - a.z) * 1.01);
+        matrix.compose(pos, quat, scale);
+        curbs.setMatrixAt(index++, matrix);
+      }
+    this.scene.add(curbs);
+    const rails = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.55, 0.8, 1),
+      mat(0xddd9bc),
+      n * 2,
+    );
+    index = 0;
+    for (let i = 0; i < n; i++)
+      for (const side of [-1, 1]) {
+        const a = pointAt(i / n, side * C.barrierHalfWidth),
+          b = pointAt((i + 1) / n, side * C.barrierHalfWidth);
+        pos.set((a.x + b.x) / 2, 0.4, (a.z + b.z) / 2);
+        quat.setFromAxisAngle(
+          new THREE.Vector3(0, 1, 0),
+          Math.atan2(b.x - a.x, b.z - a.z),
+        );
+        scale.set(1, 1, Math.hypot(b.x - a.x, b.z - a.z) * 1.04);
+        matrix.compose(pos, quat, scale);
+        rails.setMatrixAt(index++, matrix);
+        if (i % 8 === 0) {
+          const post = box(0.7, 1.3, 0.7, teal);
+          post.position.set(a.x, 0.65, a.z);
+          this.scene.add(post);
+        }
+      }
+    this.scene.add(rails);
+    for (let i = 0; i < 60; i++) {
+      const p = pointAt(i / 60);
+      const dash = box(0.22, 0.025, 2.5, white);
+      dash.position.set(p.x, 0.055, p.z);
+      dash.rotation.y = p.yaw;
+      this.scene.add(dash);
+    }
+    const gate = new THREE.Group();
+    gate.position.set(start.x, 0, start.z);
+    gate.rotation.y = start.yaw;
+    for (const x of [-13, 13]) {
+      const post = box(0.65, 8, 0.65, teal);
+      post.position.set(x, 4, 0);
+      gate.add(post);
+    }
+    const sign = box(27, 2.25, 0.65, teal);
+    sign.position.y = 7.7;
+    gate.add(sign);
+    const banner = new THREE.Mesh(
+      new THREE.PlaneGeometry(25, 1.85),
+      new THREE.MeshBasicMaterial({
+        map: textTexture(
+          ["SAMIT KART  /  EXCUSE EXPRESSWAY"],
+          "#265563",
+          "#fff5d3",
+        ),
+        side: THREE.DoubleSide,
+      }),
+    );
+    banner.position.set(0, 7.7, -0.34);
+    banner.rotation.y = Math.PI;
+    gate.add(banner);
+    const back = banner.clone();
+    back.position.z = 0.34;
+    back.rotation.y = 0;
+    gate.add(back);
+    for (let row = 0; row < 2; row++)
+      for (let j = 0; j < 22; j++) {
+        const tile = box(1, 0.028, 1, (row + j) % 2 ? dark : white);
+        tile.position.set(j - 10.5, 0.05, row - 0.5);
+        gate.add(tile);
+      }
+    this.scene.add(gate);
+  }
+  makeScenery() {
+    let seed = 111;
+    const random = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const trunkGeo = new THREE.CylinderGeometry(0.32, 0.55, 4, 5),
+      trunkMat = mat(0x98734f),
+      treeGeo = new THREE.ConeGeometry(3.7, 10, 7),
+      treeMat = mat(0x3e8d70);
+    const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, 240),
+      leaves = new THREE.InstancedMesh(treeGeo, treeMat, 240);
+    const matrix = new THREE.Matrix4(),
+      q = new THREE.Quaternion(),
+      p = new THREE.Vector3(),
+      s = new THREE.Vector3();
+    for (let i = 0; i < 240; i++) {
+      const t = random(),
+        side = random() > 0.5 ? 1 : -1,
+        offset = side * (22 + random() * 70),
+        v = pointAt(t, offset),
+        size = 0.6 + random() * 1.25;
+      p.set(v.x, 2 * size, v.z);
+      s.setScalar(size);
+      matrix.compose(p, q, s);
+      trunks.setMatrixAt(i, matrix);
+      p.y = 7 * size;
+      matrix.compose(p, q, s);
+      leaves.setMatrixAt(i, matrix);
+    }
+    this.scene.add(trunks, leaves);
+    for (let i = 0; i < 22; i++) {
+      const a = (i / 22) * Math.PI * 2,
+        r = 370 + random() * 100,
+        h = 60 + random() * 120;
+      const mountain = new THREE.Mesh(
+        new THREE.ConeGeometry(55 + random() * 80, h, 5),
+        mat([0x95b7a4, 0x89b7b3, 0xa1bfac][i % 3]),
+      );
+      mountain.position.set(Math.cos(a) * r, h / 2 - 10, Math.sin(a) * r);
+      mountain.rotation.y = random() * 6;
+      this.scene.add(mountain);
+      const snow = new THREE.Mesh(
+        new THREE.ConeGeometry(19, h * 0.26, 5),
+        cream,
+      );
+      snow.position.copy(mountain.position);
+      snow.position.y = h * 0.87 - 10;
+      snow.rotation.y = mountain.rotation.y;
+      this.scene.add(snow);
+    }
+    const cloudMat = new THREE.MeshBasicMaterial({ color: 0xf8ffef });
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      for (let j = 0; j < 3; j++) {
+        const puff = new THREE.Mesh(
+          new THREE.SphereGeometry(12 + j * 2, 8, 6),
+          cloudMat,
+        );
+        puff.scale.set(1.7, 0.55, 1);
+        puff.position.set(
+          Math.cos(a) * 320 + j * 17,
+          80 + (i % 3) * 16,
+          Math.sin(a) * 320,
+        );
+        this.scene.add(puff);
+      }
+    }
+    const signs = [
+      ["WRONG TURN?", "CALL IT A SHORTCUT."],
+      ["BRAKE EARLY.", "BLAME LATER."],
+      ["100% CONFIDENCE", "0% ACCOUNTABILITY"],
+    ];
+    signs.forEach((lines, i) => {
+      const p = pointAt(0.13 + i * 0.29, -24),
+        group = new THREE.Group();
+      group.position.set(p.x, 0, p.z);
+      group.rotation.y = p.yaw - 0.4;
+      const front = new THREE.Mesh(
+        new THREE.PlaneGeometry(11, 4),
+        new THREE.MeshBasicMaterial({
+          map: textTexture(lines, "#fff0c9", "#ab5636"),
+          side: THREE.DoubleSide,
+        }),
+      );
+      front.position.y = 4.4;
+      group.add(front);
+      for (const x of [-4, 4]) {
+        const post = box(0.3, 4, 0.3, trunkMat);
+        post.position.set(x, 2, 0);
+        group.add(post);
+      }
+      this.scene.add(group);
+    });
+  }
+  makeKart() {
+    const addBox = (
+      w: number,
+      h: number,
+      d: number,
+      m: THREE.Material,
+      x: number,
+      y: number,
+      z: number,
+      parent = this.body,
+    ) => {
+      const mesh = box(w, h, d, m);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      parent.add(mesh);
+      return mesh;
+    };
+    addBox(2.2, 0.45, 3.5, orange, 0, 0.7, 0);
+    addBox(1.8, 0.25, 1.1, cream, 0, 0.94, 1.25);
+    addBox(2.7, 0.16, 0.28, silver, 0, 0.48, -1.85);
+    addBox(2.5, 0.18, 0.3, silver, 0, 0.48, 1.85);
+    addBox(1.2, 1.15, 0.32, dark, 0, 1.4, -0.65);
+    addBox(1.3, 0.2, 1.1, dark, 0, 1.05, -0.12);
+    const torso = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.49, 0.55, 4, 8),
+      teal,
+    );
+    torso.position.set(0, 1.7, -0.12);
+    torso.castShadow = true;
+    this.body.add(torso);
+    const helmet = new THREE.Mesh(
+      new THREE.SphereGeometry(0.64, 16, 12),
+      cream,
+    );
+    helmet.position.set(0, 2.5, 0);
+    helmet.castShadow = true;
+    this.body.add(helmet);
+    const stripe = new THREE.Mesh(
+      new THREE.SphereGeometry(0.646, 16, 12, 0, 0.23),
+      orange,
+    );
+    stripe.rotation.z = Math.PI / 2;
+    stripe.position.copy(helmet.position);
+    this.body.add(stripe);
+    const visor = box(1.03, 0.26, 0.23, dark);
+    visor.position.set(0, 2.5, 0.51);
+    this.body.add(visor);
+    for (const side of [-1, 1]) {
+      const arm = box(0.25, 0.28, 0.8, teal);
+      arm.position.set(side * 0.49, 1.55, 0.4);
+      arm.rotation.y = side * 0.35;
+      this.body.add(arm);
+      addBox(0.33, 0.32, 0.3, cream, side * 0.37, 1.54, 0.78);
+      addBox(
+        0.35,
+        0.16,
+        0.12,
+        mat(0xff4b36, { emissive: 0x922211, emissiveIntensity: 0.3 }),
+        side * 0.8,
+        0.8,
+        -1.78,
+      );
+      for (const z of [-1.08, 1.08]) {
+        const wheel = new THREE.Group();
+        wheel.position.set(side * 1.23, 0.48, z);
+        const tire = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.5, 0.5, 0.48, 12),
+          rubber,
+        );
+        tire.rotation.z = Math.PI / 2;
+        tire.castShadow = true;
+        wheel.add(tire);
+        this.wheelMeshes.push(tire);
+        const hub = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.24, 0.24, 0.5, 8),
+          silver,
+        );
+        hub.rotation.z = Math.PI / 2;
+        wheel.add(hub);
+        if (z > 0) this.frontWheels.push(wheel);
+        this.kart.add(wheel);
+      }
+    }
+    const plate = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.12, 0.36),
+      new THREE.MeshBasicMaterial({
+        map: textTexture(["SAMIT"], "#fff0c9", "#344859", 512, 160),
+      }),
+    );
+    plate.rotation.y = Math.PI;
+    plate.position.set(0, 0.76, -1.765);
+    this.body.add(plate);
+    const exhaust = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14, 0.14, 0.55, 8),
+      silver,
+    );
+    exhaust.rotation.x = Math.PI / 2;
+    exhaust.position.set(0.67, 0.48, -1.8);
+    this.body.add(exhaust);
+    this.kart.add(this.body);
+    const shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(2.3, 32),
+      new THREE.MeshBasicMaterial({
+        color: 0x253839,
+        transparent: true,
+        opacity: 0.18,
+        depthWrite: false,
+      }),
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.07;
+    shadow.scale.set(0.75, 1, 1);
+    this.kart.add(shadow);
+  }
+  draw(kart: KartPhysics, dt: number, snap = false) {
+    this.kart.position.set(kart.x, 0.06, kart.z);
+    this.kart.rotation.y = kart.yaw;
+    this.body.rotation.z =
+      -kart.steering * Math.min(Math.abs(kart.speed) / 38, 1) * 0.065;
+    this.frontWheels.forEach((w) => (w.rotation.y = kart.steering * 0.4));
+    const forward = new THREE.Vector3(
+      Math.sin(kart.yaw),
+      0,
+      Math.cos(kart.yaw),
+    );
+    const position = new THREE.Vector3(kart.x, 0, kart.z),
+      desired = position
+        .clone()
+        .addScaledVector(forward, -8.5 - Math.abs(kart.speed) * 0.035);
+    desired.y = 4.7;
+    const look = position.clone().addScaledVector(forward, 8);
+    look.y = 1.3;
+    const follow = snap ? 1 : 1 - Math.exp(-7 * dt);
+    this.cameraPosition.lerp(desired, follow);
+    this.cameraTarget.lerp(look, follow);
+    this.camera.position.copy(this.cameraPosition);
+    this.camera.lookAt(this.cameraTarget);
+    const fov = 62 + (Math.abs(kart.speed) / 38) * 5;
+    this.camera.fov += (fov - this.camera.fov) * follow;
+    this.camera.updateProjectionMatrix();
+    this.renderer.render(this.scene, this.camera);
+  }
+}
