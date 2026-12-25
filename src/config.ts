@@ -18,4 +18,9 @@ export const TUNING = {
   maxFrameTime: 0.1,
   totalLaps: 3,
   countdown: 3,
+  trashCanRadius: 0.95,
+  trashCanRespawn: 4,
+  spinDuration: 1.25,
+  spinImmunity: 2.75,
+  spinSpeedMultiplier: 0.25,
 } as const;

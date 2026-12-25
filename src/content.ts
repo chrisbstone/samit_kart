@@ -8,5 +8,7 @@ export const QUIPS = {
   grass: "“That was a strategic scenic route.”",
   wall: "“The barrier moved. Everyone saw it.”",
   recover: "Back on track. The excuses remain intact.",
+  trashHit: "Trash can: 1. Samit: still spinning.",
+  trashSpin: "The trash can punches back.",
   finish: "Three laps. A suspicious number of excuses.",
 };

@@ -1,6 +1,8 @@
 import * as THREE from "three";
+import { makeDriver } from "./driver";
 import { track, pointAt, start, curve } from "./track";
 import { TUNING as C } from "./config";
+import { TRASH_CANS, type ObstacleField } from "./obstacles";
 import type { KartPhysics } from "./physics";
 const mat = (
   color: number,
@@ -55,6 +57,7 @@ export class World {
   cameraPosition = new THREE.Vector3();
   cameraTarget = new THREE.Vector3();
   sun: THREE.DirectionalLight;
+  trashCans: THREE.Group[] = [];
   constructor(host: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -102,6 +105,7 @@ export class World {
     this.makeTrack();
     this.makeScenery();
     this.makeKart();
+    this.makeObstacles();
     this.scene.add(this.kart);
     const p = new THREE.Vector3(start.x, 0, start.z),
       f = new THREE.Vector3(Math.sin(start.yaw), 0, Math.cos(start.yaw));
@@ -360,36 +364,8 @@ export class World {
     addBox(2.5, 0.18, 0.3, silver, 0, 0.48, 1.85);
     addBox(1.2, 1.15, 0.32, dark, 0, 1.4, -0.65);
     addBox(1.3, 0.2, 1.1, dark, 0, 1.05, -0.12);
-    const torso = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.49, 0.55, 4, 8),
-      teal,
-    );
-    torso.position.set(0, 1.7, -0.12);
-    torso.castShadow = true;
-    this.body.add(torso);
-    const helmet = new THREE.Mesh(
-      new THREE.SphereGeometry(0.64, 16, 12),
-      cream,
-    );
-    helmet.position.set(0, 2.5, 0);
-    helmet.castShadow = true;
-    this.body.add(helmet);
-    const stripe = new THREE.Mesh(
-      new THREE.SphereGeometry(0.646, 16, 12, 0, 0.23),
-      orange,
-    );
-    stripe.rotation.z = Math.PI / 2;
-    stripe.position.copy(helmet.position);
-    this.body.add(stripe);
-    const visor = box(1.03, 0.26, 0.23, dark);
-    visor.position.set(0, 2.5, 0.51);
-    this.body.add(visor);
+    this.body.add(makeDriver());
     for (const side of [-1, 1]) {
-      const arm = box(0.25, 0.28, 0.8, teal);
-      arm.position.set(side * 0.49, 1.55, 0.4);
-      arm.rotation.y = side * 0.35;
-      this.body.add(arm);
-      addBox(0.33, 0.32, 0.3, cream, side * 0.37, 1.54, 0.78);
       addBox(
         0.35,
         0.16,
@@ -451,9 +427,76 @@ export class World {
     shadow.scale.set(0.75, 1, 1);
     this.kart.add(shadow);
   }
+  makeObstacles() {
+    const metal = mat(0x8aabb0, { metalness: 0.5, roughness: 0.4 });
+    const lidMaterial = mat(0x327968);
+    const labelMaterial = new THREE.MeshBasicMaterial({
+      map: textTexture(["SAMIT", "PUNCH CLUB"], "#ffe6ae", "#5b392b", 512, 256),
+      side: THREE.DoubleSide,
+    });
+    for (const can of TRASH_CANS) {
+      const group = new THREE.Group();
+      group.position.set(can.x, 0.08, can.z);
+      group.rotation.y = can.yaw;
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.9, 0.76, 1.9, 16),
+        metal,
+      );
+      body.position.y = 1.05;
+      body.castShadow = true;
+      group.add(body);
+      const lid = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.02, 1.02, 0.18, 16),
+        lidMaterial,
+      );
+      lid.position.y = 2.1;
+      lid.castShadow = true;
+      group.add(lid);
+      const handle = box(0.5, 0.22, 0.2, dark);
+      handle.position.y = 2.3;
+      group.add(handle);
+      for (let i = 0; i < 12; i++) {
+        const angle = (i / 12) * Math.PI * 2;
+        const rib = box(0.07, 1.55, 0.07, silver);
+        rib.position.set(Math.sin(angle) * 0.88, 1.05, Math.cos(angle) * 0.88);
+        group.add(rib);
+      }
+      for (const side of [-1, 1]) {
+        const label = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.15, 0.6),
+          labelMaterial,
+        );
+        label.position.set(0, 1.15, side * 0.91);
+        label.rotation.y = side < 0 ? Math.PI : 0;
+        group.add(label);
+      }
+      const marker = new THREE.Mesh(
+        new THREE.RingGeometry(1.05, 1.35, 24),
+        new THREE.MeshBasicMaterial({
+          color: 0xffbb58,
+          side: THREE.DoubleSide,
+        }),
+      );
+      marker.rotation.x = -Math.PI / 2;
+      marker.position.y = 0.01;
+      group.add(marker);
+      this.trashCans.push(group);
+      this.scene.add(group);
+    }
+  }
+  updateObstacles(field: ObstacleField) {
+    this.trashCans.forEach((group, i) => {
+      const remaining = field.cooldowns[i];
+      group.visible = remaining === 0 || remaining > C.trashCanRespawn - 0.65;
+      group.rotation.z =
+        remaining > 0
+          ? Math.min(Math.PI / 2, (C.trashCanRespawn - remaining) * 5)
+          : 0;
+    });
+  }
   draw(kart: KartPhysics, dt: number, snap = false) {
     this.kart.position.set(kart.x, 0.06, kart.z);
-    this.kart.rotation.y = kart.yaw;
+    this.kart.rotation.y = kart.yaw + kart.spinAngle;
     this.body.rotation.z =
       -kart.steering * Math.min(Math.abs(kart.speed) / 38, 1) * 0.065;
     this.frontWheels.forEach((w) => (w.rotation.y = kart.steering * 0.4));

@@ -1,17 +1,20 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { KartPhysics } from "../src/physics";
+import { ObstacleField } from "../src/obstacles";
 import { Race } from "../src/race";
 import { nearestTrack, track, trackLength } from "../src/track";
 
-test("the kart can drive three continuous laps using throttle and steering only", () => {
+test("the kart can drive three continuous laps with trash-can collisions using throttle and steering only", () => {
   const kart = new KartPhysics(),
-    race = new Race();
+    race = new Race(),
+    obstacles = new ObstacleField();
   race.start();
   race.update(3, 0);
   let hits = 0,
-    grass = 0;
-  for (let tick = 0; tick < 120 * 120 && race.phase !== "finished"; tick++) {
+    grass = 0,
+    spins = 0;
+  for (let tick = 0; tick < 120 * 180 && race.phase !== "finished"; tick++) {
     const near = nearestTrack(kart.x, kart.z);
     const distance =
       (near.progress * trackLength + Math.max(9, Math.abs(kart.speed) * 0.65)) %
@@ -28,12 +31,15 @@ test("the kart can drive three continuous laps using throttle and steering only"
         Math.sin(desired - kart.yaw),
         Math.cos(desired - kart.yaw),
       );
+    const fromX = kart.x,
+      fromZ = kart.z;
     kart.update(1 / 120, {
       throttle: true,
       brake: false,
       left: error > 0.045,
       right: error < -0.045,
     });
+    if (obstacles.update(1 / 120, kart, fromX, fromZ) !== null) spins++;
     race.update(1 / 120, nearestTrack(kart.x, kart.z).progress);
     if (kart.hitWall) hits++;
     if (kart.offRoad) grass++;
@@ -42,5 +48,6 @@ test("the kart can drive three continuous laps using throttle and steering only"
   assert.equal(race.splits.length, 3);
   assert.equal(hits, 0);
   assert.equal(grass, 0);
-  assert.ok(race.elapsed < 100);
+  assert.ok(race.elapsed < 180);
+  assert.ok(spins > 0);
 });

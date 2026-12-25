@@ -465,3 +465,77 @@ footer {
   border-right: 3px solid currentColor;
   margin: auto;
 }
+
+.driver-card {
+  position: absolute;
+  left: 28px;
+  bottom: 162px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #18313bc9;
+  border: 1px solid #ffffff35;
+  border-radius: 13px;
+  padding: 4px 10px 4px 0;
+  text-shadow: none;
+}
+.driver-portrait {
+  width: 70px;
+  height: 70px;
+  object-fit: contain;
+  display: block;
+}
+.driver-card span,
+.driver-intro span {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+.driver-card small,
+.driver-intro small {
+  display: block;
+  font-size: 7px;
+  letter-spacing: 1px;
+  color: #d3e2db;
+  margin-top: 5px;
+}
+.driver-intro {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.driver-intro .driver-portrait {
+  width: 74px;
+  height: 74px;
+  background: #c8ff6c20;
+  border: 1px solid #c8ff6c60;
+  border-radius: 16px;
+}
+@media (max-width: 800px) {
+  .driver-card {
+    left: 15px;
+    bottom: 119px;
+    padding-right: 6px;
+  }
+  .driver-card .driver-portrait {
+    width: 48px;
+    height: 48px;
+  }
+  .driver-card small {
+    display: none;
+  }
+  .driver-card span {
+    font-size: 9px;
+  }
+  .driver-intro {
+    margin-bottom: 8px;
+  }
+  .driver-intro .driver-portrait {
+    width: 58px;
+    height: 58px;
+  }
+  .panel h2 {
+    margin-top: 10px;
+  }
+}

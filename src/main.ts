@@ -1,7 +1,9 @@
 import "./style.css";
 import { World } from "./scene";
+import { driverPortrait } from "./driver";
 import { KartPhysics } from "./physics";
 import { Race, formatTime } from "./race";
+import { ObstacleField } from "./obstacles";
 import { Input } from "./input";
 import { TUNING } from "./config";
 import { QUIPS } from "./content";
@@ -17,6 +19,7 @@ const countdown = element("countdown"),
   pauseButton = element<HTMLButtonElement>("pause");
 export const kart = new KartPhysics();
 export const race = new Race();
+export const obstacles = new ObstacleField();
 let world: World;
 let noticeUntil = 0,
   lastWallNotice = -10,
@@ -24,6 +27,15 @@ let noticeUntil = 0,
   ready = true;
 try {
   world = new World(element("canvas-host"));
+  try {
+    const portrait = driverPortrait();
+    document
+      .querySelectorAll<HTMLImageElement>(".driver-portrait")
+      .forEach((image) => (image.src = portrait));
+  } catch (error) {
+    // Portrait rendering is optional; never prevent the race from loading.
+    console.warn("Driver portrait unavailable", error);
+  }
 } catch (error) {
   ready = false;
   console.error(error);
@@ -55,6 +67,7 @@ function restart() {
   input.clear();
   kart.reset();
   race.reset();
+  obstacles.reset();
   previousLap = 1;
   lastWallNotice = -10;
   pauseButton.setAttribute("aria-label", "Pause race");
@@ -151,16 +164,20 @@ function updateUI() {
       ? "READY TO ROLL"
       : race.phase === "finished"
         ? "EXCUSES SUBMITTED"
-        : kart.offRoad
-          ? "GRASS · EASY ON THE THROTTLE"
-          : kart.speed < -0.5
-            ? "REVERSE · BOLD STRATEGY"
-            : "ON TRACK · YOU GOT THIS";
-  element("quip").textContent = kart.offRoad
-    ? QUIPS.grass
-    : race.phase === "finished"
-      ? QUIPS.finish
-      : QUIPS.road[Math.floor(race.elapsed / 16) % QUIPS.road.length];
+        : kart.spinning
+          ? "SPIN OUT · THE CAN WINS"
+          : kart.offRoad
+            ? "GRASS · EASY ON THE THROTTLE"
+            : kart.speed < -0.5
+              ? "REVERSE · BOLD STRATEGY"
+              : "ON TRACK · YOU GOT THIS";
+  element("quip").textContent = kart.spinning
+    ? QUIPS.trashSpin
+    : kart.offRoad
+      ? QUIPS.grass
+      : race.phase === "finished"
+        ? QUIPS.finish
+        : QUIPS.road[Math.floor(race.elapsed / 16) % QUIPS.road.length];
   countdown.textContent =
     race.phase === "countdown"
       ? Math.ceil(race.remaining).toString()
@@ -194,7 +211,11 @@ function frame(now: number) {
   while (accumulator >= TUNING.fixedStep) {
     const state = race.phase;
     if (state === "racing") {
+      const fromX = kart.x,
+        fromZ = kart.z;
       kart.update(TUNING.fixedStep, input.read());
+      const hit = obstacles.update(TUNING.fixedStep, kart, fromX, fromZ);
+      if (hit !== null) showNotice(QUIPS.trashHit);
       if (kart.hitWall && race.elapsed - lastWallNotice > 2) {
         showNotice(QUIPS.wall);
         lastWallNotice = race.elapsed;
@@ -203,7 +224,10 @@ function frame(now: number) {
     race.update(TUNING.fixedStep, nearestTrack(kart.x, kart.z).progress);
     accumulator -= TUNING.fixedStep;
   }
-  if (ready) world.draw(kart, dt);
+  if (ready) {
+    world.updateObstacles(obstacles);
+    world.draw(kart, dt);
+  }
   updateUI();
   requestAnimationFrame(frame);
 }
