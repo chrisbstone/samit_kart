@@ -36,6 +36,17 @@ The driver is a stylized geometric likeness based on the supplied reference phot
 swept-up dark hair, a smiling face, and a red-and-black plaid shirt. A front-facing
 portrait appears in the menu and HUD. The reference photographs are not published.
 
+On a phone or tablet, the game fills the screen and shows two-thumb controls:
+left/right on the left, **Go** and **Brake / Reverse** on the right. Hold Go to
+accelerate; hold Brake to stop, then reverse. You can steer and use a pedal at the
+same time. The on-screen **Recover** and **Pause** buttons work without a keyboard;
+pause also offers **Restart race**. Both portrait and landscape are supported,
+with space for notches and the home indicator. Portrait pulls the camera back to
+keep the road visible, and touch devices use lighter rendering. Rotate for a wider view.
+
+Releasing a finger, cancelling a touch, pausing, rotating, or switching apps clears
+held controls so acceleration cannot stay stuck on. Keyboard controls still work.
+
 Leaving the browser window pauses the race automatically.
 
 ## Checks
@@ -46,7 +57,8 @@ npm run build
 ```
 
 The simulation uses a fixed timestep. Tests cover checkpoints, reverse crossings,
-recovery, race completion, pause, restart, and basic driving responses.
+recovery, race completion, pause, restart, basic driving responses, and independent
+multi-touch holds and releases.
 
 ## Project layout
 
@@ -60,6 +72,6 @@ recovery, race completion, pause, restart, and basic driving responses.
 - `src/content.ts`: fictional jokes in one place.
 - `preview/index.html`: the earlier static visual concept, kept for reference.
 
-This first playable has one solo circuit, keyboard controls and no audio. AI racers,
-items, multiplayer, touch controls and advanced drifting are not implemented.
+This first playable has one solo circuit, keyboard and touch controls and no audio. AI racers,
+items, multiplayer and advanced drifting are not implemented.
 A browser with WebGL and hardware acceleration is required.

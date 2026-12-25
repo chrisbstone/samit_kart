@@ -539,3 +539,342 @@ footer {
     margin-top: 10px;
   }
 }
+
+/* Touch layout: keep the race in view and reserve the bottom corners for thumbs. */
+.touch-only,
+#touch-controls {
+  display: none;
+}
+#canvas-host {
+  touch-action: none;
+}
+.touch-layout body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.touch-layout header,
+.touch-layout .intro,
+.touch-layout footer,
+.touch-layout .fine-print {
+  display: none;
+}
+.touch-layout main {
+  padding: 0;
+}
+.touch-layout #game {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+.touch-layout .keyboard-only {
+  display: none;
+}
+.touch-layout .touch-only:not([hidden]) {
+  display: block;
+}
+.touch-layout #touch-controls:not([hidden]) {
+  display: flex;
+}
+#touch-controls {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  user-select: none;
+  -webkit-user-select: none;
+}
+.steering-pad,
+.pedal-pad {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+.drive-button {
+  width: clamp(56px, 16vw, 76px);
+  height: 76px;
+  padding: 8px 3px;
+  border: 2px solid #ffffff75;
+  background: #163145c9;
+  border-radius: 20px;
+  backdrop-filter: blur(4px);
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 5px 0 #081a2d70;
+  transition:
+    background 0.08s,
+    transform 0.08s;
+}
+.drive-button svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.drive-button span {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  margin-top: 3px;
+  pointer-events: none;
+}
+.drive-button small {
+  display: block;
+  font-size: 6px;
+  letter-spacing: 0;
+  margin-top: 4px;
+}
+.drive-button:hover {
+  filter: none;
+}
+.drive-button.pressed {
+  transform: translateY(3px);
+  background: #397295ed;
+  border-color: white;
+  box-shadow: 0 2px 0 #081a2d70;
+}
+.pedal-pad .drive-button {
+  width: clamp(64px, 18vw, 86px);
+}
+.go-button {
+  height: 92px;
+  background: #c8ff6ce8;
+  color: #1d381d;
+  border-color: #e1ffbc;
+}
+.go-button.pressed {
+  background: #98db43;
+  border-color: white;
+}
+.brake-button {
+  color: #ffe4df;
+  border-color: #ffb4a599;
+  background: #62353ed9;
+}
+.brake-button.pressed {
+  background: #a34f58;
+}
+.touch-layout .left-hud {
+  left: max(16px, env(safe-area-inset-left));
+  top: max(16px, env(safe-area-inset-top));
+}
+.touch-layout .right-hud {
+  right: max(16px, env(safe-area-inset-right));
+  top: max(16px, env(safe-area-inset-top));
+}
+.touch-layout .lap > span {
+  font-size: 40px;
+}
+.touch-layout .lap small {
+  font-size: 11px;
+}
+.touch-layout #surface {
+  max-width: 150px;
+  font-size: 8px;
+  letter-spacing: 0.6px;
+}
+.touch-layout #timer {
+  font-size: 24px;
+}
+.touch-layout .mode-label {
+  font-size: 8px;
+  letter-spacing: 1.4px;
+}
+.touch-layout .best-label {
+  font-size: 8px;
+  letter-spacing: 0;
+}
+.touch-layout .best-label b {
+  margin-left: 5px;
+}
+.touch-layout #pause {
+  top: calc(max(16px, env(safe-area-inset-top)) + 84px);
+  right: max(16px, env(safe-area-inset-right));
+  width: 48px;
+  height: 48px;
+  touch-action: manipulation;
+}
+.touch-layout #recover {
+  position: absolute;
+  top: calc(max(16px, env(safe-area-inset-top)) + 84px);
+  left: max(16px, env(safe-area-inset-left));
+  min-width: 64px;
+  min-height: 48px;
+  padding: 5px 9px;
+  font-size: 21px;
+  background: #163145c9;
+  border-color: #ffffff75;
+  touch-action: manipulation;
+}
+#recover span {
+  display: block;
+  font-size: 7px;
+  letter-spacing: 1px;
+}
+#recover:disabled {
+  opacity: 0.5;
+}
+.touch-layout .driver-card {
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  bottom: auto;
+  transform: translateX(-50%);
+  padding: 0;
+  border-radius: 14px;
+}
+.touch-layout .driver-card span {
+  display: none;
+}
+.touch-layout .driver-card .driver-portrait {
+  width: 44px;
+  height: 44px;
+}
+.touch-layout #quip {
+  display: none;
+}
+.touch-layout #minimap {
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 107px);
+  left: max(10px, env(safe-area-inset-left));
+  width: 100px;
+  height: 80px;
+}
+.touch-layout .speed {
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 107px);
+  min-width: 96px;
+}
+.touch-layout .speed strong {
+  font-size: 40px;
+}
+.touch-layout .speed span {
+  font-size: 6px;
+  letter-spacing: 1px;
+}
+.touch-layout .speed-track {
+  margin-top: 8px;
+}
+.touch-layout #notice {
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 112px);
+  max-width: calc(100% - 32px);
+  width: max-content;
+  padding: 8px 12px;
+  font-size: 10px;
+  white-space: normal;
+  text-align: center;
+  z-index: 1;
+}
+.touch-layout #overlay {
+  padding: max(18px, env(safe-area-inset-top))
+    max(22px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom))
+    max(22px, env(safe-area-inset-left));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  align-items: safe center;
+}
+.touch-layout .panel {
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+}
+.touch-layout .panel h2 {
+  font-size: clamp(28px, 8.5vw, 36px);
+}
+.touch-layout .touch-help {
+  font-size: 12px;
+  margin: 16px 0;
+  color: #e1ffb7;
+}
+.touch-layout #start {
+  width: 100%;
+  min-height: 54px;
+}
+.secondary {
+  margin-top: 10px;
+  min-height: 48px;
+  width: 100%;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .touch-layout .panel {
+    max-width: 600px;
+  }
+  .touch-layout .driver-intro {
+    display: none;
+  }
+  .touch-layout .panel h2 {
+    font-size: 28px;
+    margin: 6px 0;
+  }
+  .touch-layout .panel h2 br {
+    display: none;
+  }
+  .touch-layout .panel p {
+    max-width: none;
+    font-size: 11px;
+    line-height: 1.4;
+    margin: 8px 0;
+  }
+  .touch-layout .touch-help br {
+    display: none;
+  }
+  .touch-layout .touch-help {
+    margin: 8px 0;
+  }
+  .touch-layout .panel .hint {
+    font-size: 9px;
+  }
+  .touch-layout #start {
+    min-height: 48px;
+    padding: 12px 20px;
+  }
+  .touch-layout .secondary {
+    margin-top: 6px;
+    min-height: 44px;
+    padding: 10px;
+  }
+  .touch-layout #minimap {
+    width: 82px;
+    height: 66px;
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 96px);
+  }
+  .touch-layout .speed {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 96px);
+  }
+  .touch-layout .speed strong {
+    font-size: 32px;
+  }
+  .touch-layout .speed span,
+  .touch-layout .speed-track {
+    display: none;
+  }
+  .touch-layout .driver-card {
+    display: none;
+  }
+  .touch-layout #recover,
+  .touch-layout #pause {
+    top: calc(max(10px, env(safe-area-inset-top)) + 74px);
+    min-height: 44px;
+    height: 44px;
+  }
+  .touch-layout #notice {
+    bottom: 34%;
+    max-width: 50%;
+  }
+}

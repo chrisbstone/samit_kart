@@ -9,6 +9,20 @@ import { TUNING } from "./config";
 import { QUIPS } from "./content";
 import { nearestTrack, track } from "./track";
 
+// Keep touch capability independent of screen width (tablets and hybrid laptops).
+const touchMedia = matchMedia("(pointer: coarse)");
+function detectTouch() {
+  document.documentElement.classList.toggle(
+    "touch-layout",
+    touchMedia.matches || navigator.maxTouchPoints > 0,
+  );
+}
+detectTouch();
+touchMedia.addEventListener("change", () => {
+  detectTouch();
+  input.clear();
+});
+
 const element = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const game = element("game"),
@@ -49,17 +63,38 @@ function showNotice(text: string) {
   noticeUntil = performance.now() + 2600;
   notice.classList.add("show");
 }
-const input = new Input((action) => {
+export const input = new Input((action) => {
   if (!ready) return;
   if (action === "KeyR") restart();
   if (action === "KeyP" || action === "Escape") togglePause();
-  if (action === "KeyF" && race.phase === "racing") {
-    kart.recover();
-    race.rebase(nearestTrack(kart.x, kart.z).progress);
-    world.draw(kart, 0, true);
-    showNotice(QUIPS.recover);
-  }
+  if (action === "KeyF") recoverKart();
 });
+input.bindTouchControls(element("touch-controls"));
+function recoverKart() {
+  if (!ready || race.phase !== "racing") return;
+  input.clear();
+  kart.recover();
+  race.rebase(nearestTrack(kart.x, kart.z).progress);
+  world.draw(kart, 0, true);
+  showNotice(QUIPS.recover);
+}
+function bindTapAction(button: HTMLElement, action: () => void) {
+  let touchHandled = false;
+  button.addEventListener("pointerdown", (event) => {
+    touchHandled = event.pointerType === "touch";
+    if (!touchHandled || (button as HTMLButtonElement).disabled) return;
+    event.preventDefault();
+    action();
+  });
+  button.addEventListener("click", (event) => {
+    // Touch already acted on pointerdown; retain mouse and keyboard activation.
+    if (event.detail === 0 || !touchHandled) action();
+  });
+}
+bindTapAction(element("recover"), recoverKart);
+element("menu-restart").onclick = () => ready && restart();
+// A resize/rotation can move a held button under the finger; release it safely.
+addEventListener("resize", () => input.clear());
 function focusGame() {
   game.focus({ preventScroll: true });
 }
@@ -103,7 +138,7 @@ startButton.onclick = () => {
   restart();
 };
 element("restart").onclick = () => ready && restart();
-pauseButton.onclick = togglePause;
+bindTapAction(pauseButton, togglePause);
 addEventListener("blur", () => {
   if (race.phase === "racing" || race.phase === "countdown") togglePause();
 });
@@ -150,6 +185,14 @@ function drawMap() {
 }
 let previousPhase = race.phase;
 function updateUI() {
+  const driving = race.phase === "racing" || race.phase === "countdown";
+  element("touch-controls").hidden = !driving;
+  element("recover").hidden = !driving;
+  element<HTMLButtonElement>("recover").disabled = race.phase !== "racing";
+  element("menu-restart").hidden =
+    race.phase !== "paused" && race.phase !== "finished";
+  document.body.classList.toggle("race-active", driving);
+  pauseButton.disabled = !driving && race.phase !== "paused";
   element("speed").textContent = Math.round(
     Math.hypot(kart.vx, kart.vz) * 3.6,
   ).toString();

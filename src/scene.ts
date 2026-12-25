@@ -70,11 +70,14 @@ export class World {
           String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)),
         )
       : false;
+    const touchDevice =
+      matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
     this.renderer.setPixelRatio(
-      Math.min(devicePixelRatio, software ? 0.7 : 1.5),
+      Math.min(devicePixelRatio, software ? 0.7 : touchDevice ? 1.25 : 1.5),
     );
     this.renderer.setClearColor(0x9dd8f3);
-    this.renderer.shadowMap.enabled = !software;
+    // The kart's contact shadow keeps depth cues without a costly shadow map on phones.
+    this.renderer.shadowMap.enabled = !software && !touchDevice;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -505,11 +508,16 @@ export class World {
       0,
       Math.cos(kart.yaw),
     );
+    // Maintain road visibility when the horizontal field of view narrows in portrait.
+    const framing = Math.max(1, Math.min(1.65, 1 / this.camera.aspect));
     const position = new THREE.Vector3(kart.x, 0, kart.z),
       desired = position
         .clone()
-        .addScaledVector(forward, -8.5 - Math.abs(kart.speed) * 0.035);
-    desired.y = 4.7;
+        .addScaledVector(
+          forward,
+          (-8.5 - Math.abs(kart.speed) * 0.035) * framing,
+        );
+    desired.y = 4.7 + (framing - 1) * 2;
     const look = position.clone().addScaledVector(forward, 8);
     look.y = 1.3;
     const follow = snap ? 1 : 1 - Math.exp(-7 * dt);

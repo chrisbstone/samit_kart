@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
     <meta name="theme-color" content="#111b27" />
     <title>Samit Kart · Drive it</title>
   </head>
@@ -60,6 +63,65 @@
             title="Pause (P or Escape)"
           ></button>
         </div>
+        <div
+          id="touch-controls"
+          hidden
+          role="group"
+          aria-label="Touch driving controls"
+        >
+          <div class="steering-pad">
+            <button
+              class="drive-button steer-button"
+              data-drive="left"
+              aria-label="Steer left"
+              aria-pressed="false"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m15 5-7 7 7 7" /></svg
+              ><span>LEFT</span>
+            </button>
+            <button
+              class="drive-button steer-button"
+              data-drive="right"
+              aria-label="Steer right"
+              aria-pressed="false"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 5 7 7-7 7" /></svg
+              ><span>RIGHT</span>
+            </button>
+          </div>
+          <div class="pedal-pad">
+            <button
+              class="drive-button brake-button"
+              data-drive="brake"
+              aria-label="Brake and reverse"
+              aria-pressed="false"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m5 9 7 7 7-7" /></svg
+              ><span>BRAKE<small>HOLD TO REVERSE</small></span>
+            </button>
+            <button
+              class="drive-button go-button"
+              data-drive="throttle"
+              aria-label="Accelerate"
+              aria-pressed="false"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m5 15 7-7 7 7" /></svg
+              ><span>GO</span>
+            </button>
+          </div>
+        </div>
+        <button
+          id="recover"
+          class="touch-only"
+          aria-label="Recover kart"
+          title="Return to the track"
+        >
+          ↺ <span>RECOVER</span>
+        </button>
         <div id="overlay">
           <div class="panel">
             <div class="driver-intro">
@@ -76,15 +138,27 @@
               winding circuit and very questionable cornering. Let's find the
               racing line.
             </p>
-            <div class="mini-controls">
+            <div class="mini-controls keyboard-only">
               <span><kbd>W</kbd> Go</span
               ><span><kbd>A</kbd><kbd>D</kbd> Steer</span
               ><span><kbd>S</kbd> Brake / reverse</span>
             </div>
+            <p class="touch-help touch-only">
+              Left thumb steers. Right thumb holds Go.<br />Hold Brake to stop,
+              then reverse.
+            </p>
             <button id="start" class="primary">
               Let's drive <span>→</span>
             </button>
-            <p class="hint">Arrow keys also work · F to get back on track</p>
+            <button id="menu-restart" class="secondary" hidden>
+              Restart race
+            </button>
+            <p class="hint keyboard-only">
+              Arrow keys also work · F to get back on track
+            </p>
+            <p class="hint touch-only">
+              Portrait works. Turn sideways for a wider view.
+            </p>
           </div>
         </div>
         <div id="countdown" aria-live="polite"></div>
@@ -106,8 +180,8 @@
         </div>
       </footer>
       <p class="fine-print">
-        First playable · Original placeholder art · Keyboard controls · Silent
-        by design
+        First playable · Original placeholder art · Keyboard + touch controls ·
+        Silent by design
       </p>
     </main>
     <script type="module" src="/src/main.ts"></script>
