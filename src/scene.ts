@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { makeDriver } from "./driver";
+import { disposeDriver, makeDriver } from "./driver";
+import type { Outfit } from "./outfits";
 import { track, pointAt, start, curve } from "./track";
 import { TUNING as C } from "./config";
 import { TRASH_CANS, type ObstacleField } from "./obstacles";
@@ -58,7 +59,8 @@ export class World {
   cameraTarget = new THREE.Vector3();
   sun: THREE.DirectionalLight;
   trashCans: THREE.Group[] = [];
-  constructor(host: HTMLElement) {
+  private driver?: THREE.Group;
+  constructor(host: HTMLElement, outfit: Outfit) {
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: "high-performance",
@@ -107,7 +109,7 @@ export class World {
     this.scene.add(ground);
     this.makeTrack();
     this.makeScenery();
-    this.makeKart();
+    this.makeKart(outfit);
     this.makeObstacles();
     this.scene.add(this.kart);
     const p = new THREE.Vector3(start.x, 0, start.z),
@@ -344,7 +346,15 @@ export class World {
       this.scene.add(group);
     });
   }
-  makeKart() {
+  setOutfit(outfit: Outfit) {
+    if (this.driver) {
+      this.body.remove(this.driver);
+      disposeDriver(this.driver);
+    }
+    this.driver = makeDriver(outfit);
+    this.body.add(this.driver);
+  }
+  makeKart(outfit: Outfit) {
     const addBox = (
       w: number,
       h: number,
@@ -367,7 +377,7 @@ export class World {
     addBox(2.5, 0.18, 0.3, silver, 0, 0.48, 1.85);
     addBox(1.2, 1.15, 0.32, dark, 0, 1.4, -0.65);
     addBox(1.3, 0.2, 1.1, dark, 0, 1.05, -0.12);
-    this.body.add(makeDriver());
+    this.setOutfit(outfit);
     for (const side of [-1, 1]) {
       addBox(
         0.35,
