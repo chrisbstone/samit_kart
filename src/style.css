@@ -878,3 +878,70 @@ footer {
     max-width: 50%;
   }
 }
+
+/* Samit Gear: cosmetic outfit picker on the start and finish panels. */
+#gear {
+  margin: 0 0 18px;
+}
+#gear-options {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.gear-option {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 4px;
+  font-size: 11px;
+  text-align: left;
+  background: #163145c9;
+  border: 2px solid #ffffff45;
+  touch-action: manipulation;
+}
+.gear-option img {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+.gear-option[aria-pressed="true"] {
+  background: #c8ff6c;
+  border-color: #c8ff6c;
+  color: #18281c;
+}
+.gear-option:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
+/* The picker makes the panel taller, so tighten it on short desktop windows. */
+#overlay {
+  overflow-y: auto;
+  align-items: safe center;
+}
+@media (max-height: 860px) {
+  html:not(.touch-layout) .panel h2 {
+    font-size: 36px;
+    margin: 10px 0;
+  }
+  html:not(.touch-layout) .panel p {
+    margin: 8px 0;
+  }
+  html:not(.touch-layout) .mini-controls {
+    margin: 14px 0;
+  }
+  html:not(.touch-layout) #overlay {
+    padding-block: 16px;
+  }
+  #gear {
+    margin-bottom: 12px;
+  }
+}
+@media (max-height: 740px) {
+  html:not(.touch-layout) .driver-intro,
+  html:not(.touch-layout) .panel .hint {
+    display: none;
+  }
+}

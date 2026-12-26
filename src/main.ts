@@ -1,6 +1,7 @@
 import "./style.css";
 import { World } from "./scene";
-import { driverPortrait } from "./driver";
+import { driverPortraits } from "./driver";
+import { OUTFITS, loadOutfit, saveOutfit, type Outfit } from "./outfits";
 import { KartPhysics } from "./physics";
 import { Race, formatTime } from "./race";
 import { ObstacleField } from "./obstacles";
@@ -35,21 +36,24 @@ export const kart = new KartPhysics();
 export const race = new Race();
 export const obstacles = new ObstacleField();
 let world: World;
+let outfit = loadOutfit(() => localStorage);
+let portraits = new Map<Outfit["id"], string>();
+const gear = element("gear"),
+  gearOptions = element("gear-options");
 let noticeUntil = 0,
   lastWallNotice = -10,
   previousLap = 1,
   ready = true;
 try {
-  world = new World(element("canvas-host"));
+  world = new World(element("canvas-host"), outfit);
   try {
-    const portrait = driverPortrait();
-    document
-      .querySelectorAll<HTMLImageElement>(".driver-portrait")
-      .forEach((image) => (image.src = portrait));
+    portraits = driverPortraits(OUTFITS);
   } catch (error) {
     // Portrait rendering is optional; never prevent the race from loading.
     console.warn("Driver portrait unavailable", error);
   }
+  buildGearPicker();
+  showOutfit();
 } catch (error) {
   ready = false;
   console.error(error);
@@ -57,6 +61,50 @@ try {
   element("panel-description").textContent =
     "Enable hardware acceleration in your browser, then reload to race.";
   startButton.disabled = true;
+}
+function buildGearPicker() {
+  for (const option of OUTFITS) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "gear-option";
+    button.dataset.outfit = option.id;
+    const portrait = portraits.get(option.id);
+    if (portrait) {
+      const image = document.createElement("img");
+      image.src = portrait;
+      image.alt = "";
+      button.append(image);
+    }
+    const name = document.createElement("span");
+    name.textContent = option.name;
+    button.append(name);
+    button.onclick = () => {
+      if (option === outfit) return;
+      outfit = option;
+      saveOutfit(() => localStorage, outfit);
+      world.setOutfit(outfit);
+      showOutfit();
+    };
+    gearOptions.append(button);
+  }
+}
+function showOutfit() {
+  element("driver-tagline").textContent = outfit.tagline;
+  const portrait = portraits.get(outfit.id);
+  document
+    .querySelectorAll<HTMLImageElement>(".driver-portrait")
+    .forEach((image) => {
+      if (portrait) image.src = portrait;
+      image.alt = `Samit wearing ${outfit.name} gear`;
+    });
+  gearOptions
+    .querySelectorAll<HTMLButtonElement>(".gear-option")
+    .forEach((button) =>
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.outfit === outfit.id),
+      ),
+    );
 }
 function showNotice(text: string) {
   notice.textContent = text;
@@ -189,6 +237,8 @@ function updateUI() {
   element("touch-controls").hidden = !driving;
   element("recover").hidden = !driving;
   element<HTMLButtonElement>("recover").disabled = race.phase !== "racing";
+  // Gear is chosen between races, never in the middle of one.
+  gear.hidden = !ready || (race.phase !== "ready" && race.phase !== "finished");
   element("menu-restart").hidden =
     race.phase !== "paused" && race.phase !== "finished";
   document.body.classList.toggle("race-active", driving);
