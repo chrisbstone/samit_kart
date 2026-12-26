@@ -126,7 +126,9 @@
           <div class="panel">
             <div class="driver-intro">
               <img class="driver-portrait" alt="Samit's driver portrait" /><span
-                >SAMIT<small>RED PLAID. READY TO RACE.</small></span
+                >SAMIT<small id="driver-tagline"
+                  >RED PLAID. READY TO RACE.</small
+                ></span
               >
             </div>
             <span class="eyebrow" id="panel-label"
@@ -147,6 +149,10 @@
               Left thumb steers. Right thumb holds Go.<br />Hold Brake to stop,
               then reverse.
             </p>
+            <div id="gear" role="group" aria-labelledby="gear-label" hidden>
+              <span class="eyebrow" id="gear-label">SAMIT GEAR</span>
+              <div id="gear-options"></div>
+            </div>
             <button id="start" class="primary">
               Let's drive <span>→</span>
             </button>

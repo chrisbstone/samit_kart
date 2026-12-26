@@ -36,6 +36,11 @@ The driver is a stylized geometric likeness based on the supplied reference phot
 swept-up dark hair, a smiling face, and a red-and-black plaid shirt. A front-facing
 portrait appears in the menu and HUD. The reference photographs are not published.
 
+Pick an outfit under **Samit Gear** on the start or finish screen: Red Plaid,
+Bengali Tiger (a tiger onesie) or Samity Samit (a trash can). Gear never changes
+handling, and the browser remembers the choice. Outfit text lives in `GEAR` in
+`src/content.ts`, the list in `src/outfits.ts` and the costumes in `src/driver.ts`.
+
 On a phone or tablet, the game fills the screen and shows two-thumb controls:
 left/right on the left, **Go** and **Brake / Reverse** on the right. Hold Go to
 accelerate; hold Brake to stop, then reverse. You can steer and use a pedal at the
@@ -67,6 +72,7 @@ multi-touch holds and releases.
 - `src/obstacles.ts`: shared trash-can placement, collision and respawn state.
 - `src/race.ts`: countdown, ordered checkpoints, timing and laps.
 - `src/driver.ts`: reference-inspired character and generated driver portrait.
+- `src/outfits.ts`: Samit Gear outfit options and the saved choice (cosmetic only).
 - `src/scene.ts`: original geometric scenery, kart and chase camera.
 - `src/input.ts`, `main.ts`: keyboard input, HUD and game loop.
 - `src/content.ts`: fictional jokes in one place.
