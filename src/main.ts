@@ -32,6 +32,11 @@ const game = element("game"),
 const countdown = element("countdown"),
   notice = element("notice"),
   pauseButton = element<HTMLButtonElement>("pause");
+for (const gesture of ["selectstart", "contextmenu"]) {
+  game.addEventListener(gesture, (event) => {
+    if (game.matches(".touch-layout .race-active #game")) event.preventDefault();
+  });
+}
 export const kart = new KartPhysics();
 export const race = new Race();
 export const obstacles = new ObstacleField();
